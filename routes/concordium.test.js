@@ -1,7 +1,23 @@
 process.env.ENABLE_CONCORDIUM = 'true';
+[
+  'CONCORDIUM_AGENT_DID',
+  'CONCORDIUM_AGENT_BADGE_PUBLIC_KEY',
+  'CONCORDIUM_AGENT_BADGE_SIGNATURE',
+  'CONCORDIUM_ZKP_VERIFIER_PUBLIC_KEY',
+  'CONCORDIUM_X402_VERIFIER_PUBLIC_KEY',
+  'CONCORDIUM_SPONSOR_PRIVATE_KEY',
+  'CONCORDIUM_SPONSOR_ADDRESS',
+  'CONCORDIUM_TESTNET_NODE_URL',
+  'CONCORDIUM_SPONSORED_TRANSACTION_JSON',
+  'CONCORDIUM_RECEIVER_ADDRESS'
+].forEach(name => {
+  process.env[name] = '';
+});
 
 const request = require('supertest');
 const app = require('../server');
+const crypto = require('crypto');
+const { verifyX402Payment } = require('../services/concordium/x402Sponsor');
 
 const compliantInvoice = {
   invoiceId: 'concordium-test-invoice',
@@ -19,6 +35,51 @@ const compliantInvoice = {
 };
 
 describe('Concordium Trusted Agent routes', () => {
+  test('allows demo x402 without a verifier key and strictly verifies when configured', () => {
+    const envNames = [
+      'CONCORDIUM_SPONSOR_PRIVATE_KEY',
+      'CONCORDIUM_SPONSOR_ADDRESS',
+      'CONCORDIUM_TESTNET_NODE_URL',
+      'CONCORDIUM_X402_VERIFIER_PUBLIC_KEY'
+    ];
+    const previousEnv = Object.fromEntries(envNames.map(name => [name, process.env[name]]));
+
+    try {
+      process.env.CONCORDIUM_SPONSOR_PRIVATE_KEY = 'test-private-key';
+      process.env.CONCORDIUM_SPONSOR_ADDRESS = 'test-address';
+      process.env.CONCORDIUM_TESTNET_NODE_URL = 'testnet-node.example:20000';
+      process.env.CONCORDIUM_X402_VERIFIER_PUBLIC_KEY = '';
+
+      expect(verifyX402Payment('demo-test-payment', {
+        invoiceId: 'invoice-1',
+        amountUsd: 2500
+      })).toEqual({ required: false, verified: false });
+
+      const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+      process.env.CONCORDIUM_X402_VERIFIER_PUBLIC_KEY =
+        publicKey.export({ type: 'spki', format: 'pem' });
+      const claims = {
+        invoiceId: 'invoice-1',
+        amountUsd: 2500,
+        network: 'concordium-testnet'
+      };
+      const signature = crypto.sign(
+        null,
+        Buffer.from(JSON.stringify(claims)),
+        privateKey
+      ).toString('base64');
+      const paymentHeader = Buffer.from(JSON.stringify({ ...claims, signature })).toString('base64');
+
+      expect(verifyX402Payment(paymentHeader, claims)).toEqual({ required: true, verified: true });
+      expect(verifyX402Payment(paymentHeader, { ...claims, amountUsd: 2501 }))
+        .toEqual({ required: true, verified: false });
+    } finally {
+      envNames.forEach(name => {
+        process.env[name] = previousEnv[name];
+      });
+    }
+  });
+
   test('serves an Agent Card and badge status', async () => {
     const response = await request(app).get('/api/concordium/agent-card');
 
