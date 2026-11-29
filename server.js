@@ -130,6 +130,9 @@ if (webhookRoutes) {
 if (healthRoutes) {
   app.use('/api', healthRoutes);
 }
+if (process.env.ENABLE_CONCORDIUM === 'true') {
+  app.use('/api/concordium', require('./routes/concordium'));
+}
 
 // -----------------------------------------------------------------------------
 // 6. MULTI-TENANT API KEY AUTHENTICATION MIDDLEWARE

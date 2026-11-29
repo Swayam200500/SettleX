@@ -128,6 +128,92 @@ console.html
       white-space: pre-wrap;
       word-break: break-all;
     }
+    .concordium-card {
+      margin-top: 1.5rem;
+      border: 1px solid rgba(88, 35, 40, 0.18);
+      background: linear-gradient(135deg, #fff 0%, #f5eee8 100%);
+    }
+    .concordium-card[hidden] {
+      display: none;
+    }
+    .concordium-card summary {
+      color: var(--accent);
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 1.05rem;
+      list-style-position: inside;
+    }
+    .concordium-body {
+      padding-top: 1.2rem;
+    }
+    .concordium-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      border-radius: 999px;
+      padding: 0.45rem 0.75rem;
+      color: #15583f;
+      background: #e0f3e8;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .concordium-badge.demo {
+      color: #76500e;
+      background: #fff1cf;
+    }
+    .concordium-did {
+      margin: 0.7rem 0 1rem;
+      color: var(--muted);
+      font-family: monospace;
+      font-size: 0.8rem;
+      overflow-wrap: anywhere;
+    }
+    .concordium-fees {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      margin: 0.8rem 0;
+    }
+    .concordium-fee {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.7rem;
+      font-size: 0.78rem;
+    }
+    .concordium-fee strong {
+      display: block;
+      margin-top: 0.35rem;
+      color: var(--accent);
+    }
+    .concordium-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.7rem;
+      margin-top: 1rem;
+    }
+    .concordium-actions button {
+      padding: 0.8rem;
+      font-size: 0.82rem;
+    }
+    .concordium-actions .secondary {
+      background: #756756;
+    }
+    .concordium-result {
+      min-height: 2rem;
+      margin-top: 0.8rem;
+      font-size: 0.86rem;
+    }
+    .concordium-link {
+      display: none;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    @media (max-width: 520px) {
+      .concordium-fees, .concordium-actions {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
 </head>
 <body>
@@ -194,6 +280,25 @@ console.html
         <div class="card-title">Execution Output / Proof Hash</div>
         <pre id="outputBox">Awaiting settlement execution...</pre>
       </div>
+
+      <details class="card concordium-card" id="concordiumDrawer" hidden>
+        <summary>Concordium Trusted Agent &amp; ZKP Audit Drawer</summary>
+        <div class="concordium-body">
+          <div class="concordium-badge demo" id="concordiumBadge">Loading badge status...</div>
+          <div class="concordium-did" id="concordiumDid"></div>
+          <div class="concordium-fees" aria-label="SettleX 1.00 percent fee split">
+            <div class="concordium-fee">0.35% Rail<strong id="railFeeValue">$0.00</strong></div>
+            <div class="concordium-fee">0.25% 1099 Agent<strong id="agentFeeValue">$0.00</strong></div>
+            <div class="concordium-fee">0.40% SettleX<strong id="settlexFeeValue">$0.00</strong></div>
+          </div>
+          <div class="concordium-actions">
+            <button type="button" id="concordiumCompliantBtn">Compliant Invoice ($2,500 → PASS &amp; Settle)</button>
+            <button type="button" class="secondary" id="concordiumOverLimitBtn">Over-Limit Invoice ($25,000 → BLOCKED)</button>
+          </div>
+          <div class="concordium-result" id="concordiumResult" aria-live="polite"></div>
+          <a class="concordium-link" id="concordiumExplorer" target="_blank" rel="noopener noreferrer">View on CCDExplorer</a>
+        </div>
+      </details>
     </div>
   </div>
 
@@ -301,9 +406,90 @@ console.html
       syncBackendTreasury();
     });
 
+    async function initializeConcordiumDrawer() {
+      const drawer = document.getElementById('concordiumDrawer');
+      try {
+        const response = await fetch('/api/concordium/agent-card', { headers: { 'Cache-Control': 'no-cache' } });
+        if (!response.ok) return;
+
+        const card = await response.json();
+        drawer.hidden = false;
+        const badge = card.badgeStatus || card.badge || {};
+        const badgeElement = document.getElementById('concordiumBadge');
+        badgeElement.textContent = badge.verified
+          ? '✓ Verified by Concordium Keys'
+          : 'Verified by Concordium Keys · testnet demo / unverified';
+        badgeElement.classList.toggle('demo', !badge.verified);
+        document.getElementById('concordiumDid').textContent = card.id || '';
+      } catch (error) {
+        console.warn('Concordium drawer unavailable:', error.message);
+      }
+    }
+
+    async function runConcordiumTest(amountUsd, shouldSettle) {
+      const resultElement = document.getElementById('concordiumResult');
+      const explorerLink = document.getElementById('concordiumExplorer');
+      resultElement.textContent = 'Checking compliance proof...';
+      explorerLink.style.display = 'none';
+
+      const body = {
+        invoiceId: `demo-invoice-${amountUsd}`,
+        amountUsd,
+        counterpartyId: 'demo-counterparty',
+        zkpProofPayload: {
+          attributes: {
+            counterpartyId: 'demo-counterparty',
+            counterpartyKybVerified: true,
+            counterpartyResidencyVerified: true,
+            piiStoredOnChain: false
+          },
+          demo: true
+        }
+      };
+
+      try {
+        const response = await fetch(shouldSettle ? '/api/concordium/settle' : '/api/concordium/verify', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(shouldSettle ? { 'X-PAYMENT': 'demo-testnet-payment' } : {})
+          },
+          body: JSON.stringify(body)
+        });
+        const data = await response.json();
+
+        if (!response.ok) {
+          resultElement.textContent = `${data.code || 'ERROR'}: ${data.reason || data.error || 'Request failed.'}`;
+          return;
+        }
+
+        if (shouldSettle && data.receipt) {
+          const receipt = data.receipt;
+          document.getElementById('railFeeValue').textContent = `$${receipt.railFeeUsd.toFixed(2)}`;
+          document.getElementById('agentFeeValue').textContent = `$${receipt.agentCommissionUsd.toFixed(2)}`;
+          document.getElementById('settlexFeeValue').textContent = `$${receipt.settlexNetUsd.toFixed(2)}`;
+          explorerLink.href = receipt.explorerUrl;
+          explorerLink.style.display = 'inline-block';
+          resultElement.textContent = `${data.compliance.verificationMode === 'simulated_testnet' ? 'Simulated ZKP pass' : 'ZKP attested'} · ${receipt.broadcastMode === 'live_testnet' ? 'Live testnet' : 'Simulated testnet'} receipt · ${receipt.txHash}`;
+        } else {
+          resultElement.textContent = `${data.code}: Invoice blocked by the CFO ZKP spend guardrail.`;
+        }
+      } catch (error) {
+        resultElement.textContent = `Concordium test failed: ${error.message}`;
+      }
+    }
+
+    document.getElementById('concordiumCompliantBtn').addEventListener('click', () => {
+      runConcordiumTest(2500, true);
+    });
+    document.getElementById('concordiumOverLimitBtn').addEventListener('click', () => {
+      runConcordiumTest(25000, false);
+    });
+
     // Initial render
     updateDOM();
     syncBackendTreasury();
+    initializeConcordiumDrawer();
   </script>
 
 </body>
