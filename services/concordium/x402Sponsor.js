@@ -43,11 +43,11 @@ function build402Challenge(invoice = {}) {
 
 function getSponsoredTransactionConfig() {
   const serializedTransaction = process.env.CONCORDIUM_SPONSORED_TRANSACTION_JSON;
-  const privateKey = process.env.CONCORDIUM_SPONSOR_PRIVATE_KEY;
+  const privateKey = (process.env.CONCORDIUM_SPONSOR_PRIVATE_KEY || '').trim().replace(/^['"]|['"]$/g, '');
   const sponsorAddress = process.env.CONCORDIUM_SPONSOR_ADDRESS;
   const nodeAddress = process.env.CONCORDIUM_TESTNET_NODE_URL;
 
-  if (!privateKey || !sponsorAddress || !nodeAddress) {
+  if (!/^[0-9a-fA-F]{64}$/.test(privateKey) || !sponsorAddress || !nodeAddress) {
     return null;
   }
 
