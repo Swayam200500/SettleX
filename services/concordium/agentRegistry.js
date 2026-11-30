@@ -21,7 +21,7 @@ function getAgentDid() {
 
 function verifyAgentBadge() {
   const did = getAgentDid();
-  const publicKey = process.env.CONCORDIUM_AGENT_BADGE_PUBLIC_KEY;
+  const publicKey = (process.env.CONCORDIUM_AGENT_BADGE_PUBLIC_KEY || '').replace(/\\n/g, '\n');
   const signature = process.env.CONCORDIUM_AGENT_BADGE_SIGNATURE;
   let verified = false;
 

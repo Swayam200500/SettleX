@@ -64,7 +64,7 @@ function verifyX402Payment(paymentHeader, { invoiceId, amountUsd }) {
     return { required: false, verified: false };
   }
 
-  const publicKey = process.env.CONCORDIUM_X402_VERIFIER_PUBLIC_KEY;
+  const publicKey = (process.env.CONCORDIUM_X402_VERIFIER_PUBLIC_KEY || '').replace(/\\n/g, '\n');
   if (!publicKey) {
     return { required: false, verified: false };
   }
