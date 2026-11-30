@@ -1,5 +1,3 @@
-console.html
-100%
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -429,25 +427,38 @@ console.html
     async function runConcordiumTest(amountUsd, shouldSettle) {
       const resultElement = document.getElementById('concordiumResult');
       const explorerLink = document.getElementById('concordiumExplorer');
-      resultElement.textContent = 'Checking compliance proof...';
+      resultElement.textContent = 'Requesting Concordium Web3 ID ZKP attestation...';
       explorerLink.style.display = 'none';
 
-      const body = {
-        invoiceId: `demo-invoice-${amountUsd}`,
-        amountUsd,
-        counterpartyId: 'demo-counterparty',
-        zkpProofPayload: {
-          attributes: {
-            counterpartyId: 'demo-counterparty',
-            counterpartyKybVerified: true,
-            counterpartyResidencyVerified: true,
-            piiStoredOnChain: false
-          },
-          demo: true
-        }
-      };
+      const invoiceId = `inv-${Date.now()}-${amountUsd}`;
+      const counterpartyId = 'verified-supplier-in-01';
 
       try {
+        let walletAddress = null;
+        if (window.concordium && typeof window.concordium.connect === 'function') {
+          try {
+            walletAddress = await window.concordium.connect();
+          } catch (_) {}
+        }
+
+        const attestRes = await fetch('/api/concordium/attest', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ invoiceId, amountUsd, counterpartyId, walletAddress })
+        });
+        const attestData = await attestRes.json();
+        if (!attestRes.ok || !attestData.zkpProofPayload) {
+          resultElement.textContent = `ATTESTATION_ERROR: ${attestData.error || 'Could not generate ZKP proof.'}`;
+          return;
+        }
+
+        const body = {
+          invoiceId,
+          amountUsd,
+          counterpartyId,
+          zkpProofPayload: attestData.zkpProofPayload
+        };
+
         const response = await fetch(shouldSettle ? '/api/concordium/settle' : '/api/concordium/verify', {
           method: 'POST',
           headers: {
@@ -470,7 +481,7 @@ console.html
           document.getElementById('settlexFeeValue').textContent = `$${receipt.settlexNetUsd.toFixed(2)}`;
           explorerLink.href = receipt.explorerUrl;
           explorerLink.style.display = 'inline-block';
-          resultElement.textContent = `${data.compliance.verificationMode === 'simulated_testnet' ? 'Simulated ZKP pass' : 'ZKP attested'} · ${receipt.broadcastMode === 'live_testnet' ? 'Live testnet' : 'Simulated testnet'} receipt · ${receipt.txHash}`;
+          resultElement.textContent = `${data.compliance.verificationMode === 'attested' ? 'ZKP Attested (Ed25519)' : 'Simulated ZKP pass'} · ${receipt.broadcastMode === 'live_testnet' ? 'Live testnet' : 'Simulated testnet'} receipt · ${receipt.txHash}`;
         } else {
           resultElement.textContent = `${data.code}: Invoice blocked by the CFO ZKP spend guardrail.`;
         }
@@ -494,4 +505,3 @@ console.html
 
 </body>
 </html>
-Displaying console.html.

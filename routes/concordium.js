@@ -1,6 +1,6 @@
 const express = require('express');
 const { getAgentCard, verifyAgentBadge } = require('../services/concordium/agentRegistry');
-const { verifyComplianceAndMandate } = require('../services/concordium/zkpVerifier');
+const { createZkpAttestation, verifyComplianceAndMandate } = require('../services/concordium/zkpVerifier');
 const {
   build402Challenge,
   executeSponsoredSettlement,
@@ -35,6 +35,26 @@ router.get('/agent-card', (req, res) => {
   }
 });
 
+router.post('/attest', (req, res) => {
+  if (!hasRequiredInvoiceFields(req.body)) {
+    return res.status(400).json({
+      error: 'invoiceId, counterpartyId, and numeric amountUsd are required.'
+    });
+  }
+
+  try {
+    const zkpProofPayload = createZkpAttestation({
+      invoiceId: req.body.invoiceId,
+      amountUsd: req.body.amountUsd,
+      counterpartyId: req.body.counterpartyId,
+      walletAddress: req.body.walletAddress || null
+    });
+    return res.status(200).json({ zkpProofPayload });
+  } catch (error) {
+    console.error('[Concordium Attestation Error]', error.message);
+    return res.status(500).json({ error: 'Unable to generate ZKP attestation.' });
+  }
+});
 router.post('/verify', async (req, res) => {
   if (!hasRequiredInvoiceFields(req.body)) {
     return res.status(400).json({

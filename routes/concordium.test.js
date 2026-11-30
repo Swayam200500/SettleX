@@ -138,7 +138,7 @@ describe('Concordium Trusted Agent routes', () => {
       userGasFeeUsd: 0,
       broadcastMode: 'simulated_testnet'
     });
-    expect(settled.body.receipt.explorerUrl)
-      .toBe(`https://testnet.ccdexplorer.io/transaction/${settled.body.receipt.txHash}`);
+   expect(settled.body.receipt.explorerUrl)
+      .toBe(`https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=${settled.body.receipt.txHash}`);
   });
 });

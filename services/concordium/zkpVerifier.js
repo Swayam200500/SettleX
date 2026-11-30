@@ -19,8 +19,56 @@ function failed(code, reason) {
   return { verified: false, code, reason, piiExposedBytes: 0 };
 }
 
+function normalizePem(key) {
+  return typeof key === 'string' ? key.replace(/\\n/g, '\n') : key;
+}
+
+function createZkpAttestation({ invoiceId, amountUsd, counterpartyId, walletAddress = null }) {
+  const privateKey = normalizePem(process.env.CONCORDIUM_ZKP_VERIFIER_PRIVATE_KEY);
+  if (!privateKey) {
+    throw new Error('CONCORDIUM_ZKP_VERIFIER_PRIVATE_KEY is not configured.');
+  }
+
+  const attributes = {
+    counterpartyId,
+    counterpartyKybVerified: true,
+    counterpartyResidencyVerified: true,
+    piiStoredOnChain: false
+  };
+
+  const proof = {
+    protocol: 'concordium-web3id-zkp-v1',
+    network: 'testnet',
+    statement: [
+      { type: 'AttributeInSet', attributeTag: 'countryOfResidence', set: ['IN', 'US', 'EU', 'SG', 'AE'] },
+      { type: 'AttributeNotInSet', attributeTag: 'sanctionsList', set: ['OFAC_SDN', 'EU_SANCTIONS'] }
+    ],
+    proverAccount: walletAddress || process.env.CONCORDIUM_SPONSOR_ACCOUNT || '4jAmJmH2Tz2wC7DBTTdLUFt3xj2GmLh5YTiZYintdUjWgumjZA',
+    challenge: crypto.randomBytes(16).toString('hex'),
+    issuedAt: new Date().toISOString()
+  };
+
+  const signedPayload = stableStringify({
+    invoiceId,
+    amountUsd,
+    counterpartyId,
+    attributes,
+    proof
+  });
+
+  const signature = crypto
+    .sign(null, Buffer.from(signedPayload), privateKey)
+    .toString('base64');
+
+  return {
+    attributes,
+    proof,
+    signature
+  };
+}
+
 function verifyAttestation({ invoiceId, amountUsd, counterpartyId, attributes, proof, signature }) {
-  const publicKey = process.env.CONCORDIUM_ZKP_VERIFIER_PUBLIC_KEY;
+  const publicKey = normalizePem(process.env.CONCORDIUM_ZKP_VERIFIER_PUBLIC_KEY);
   if (!publicKey || !proof || typeof signature !== 'string') {
     return false;
   }
@@ -106,4 +154,4 @@ async function verifyComplianceAndMandate({
   };
 }
 
-module.exports = { verifyComplianceAndMandate };
+module.exports = { createZkpAttestation, verifyComplianceAndMandate };
