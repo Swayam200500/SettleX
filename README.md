@@ -12,7 +12,8 @@
 | **Agent DID (CIS-8004)** | `did:ccd:testnet:4jAmJmH2Tz2wC7DBTTdLUFt3xj2GmLh5YTiZYintdUjWgumjZA` |
 | **Live Testnet Tx #1** | [`1b2660...` (Block `51499799`)](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=1b2660) |
 | **Live Testnet Tx #2 (Wallet + Ed25519 ZKP)** | [`81312eff21093c72a98229836fedd7e41f435919ecb366990958e379218587ad`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=81312eff21093c72a98229836fedd7e41f435919ecb366990958e379218587ad) |
-| **Live Hosted Console** | `<YOUR_LIVE_HOSTED_URL>/console.html` |
+| **Live Testnet Tx #3 (Hosted Render Proof)** | [`b827309ac4e140f21b7be7cdcce99c23092f494af01ce3548e047eb5f5566a6d`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=b827309ac4e140f21b7be7cdcce99c23092f494af01ce3548e047eb5f5566a6d) |
+| **Live Hosted Console** | [https://settlex-1.onrender.com/console.html](https://settlex-1.onrender.com/console.html) |
 | **Agent Card Endpoint** | `GET /api/concordium/agent-card` |
 
 ---
