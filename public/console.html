@@ -144,6 +144,12 @@
     .concordium-body {
       padding-top: 1.2rem;
     }
+    .concordium-badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
     .concordium-badge {
       display: inline-flex;
       align-items: center;
@@ -158,6 +164,10 @@
     .concordium-badge.demo {
       color: #76500e;
       background: #fff1cf;
+    }
+    .concordium-badge.wallet {
+      color: #1e3a5f;
+      background: #e4eefb;
     }
     .concordium-did {
       margin: 0.7rem 0 1rem;
@@ -201,11 +211,34 @@
       min-height: 2rem;
       margin-top: 0.8rem;
       font-size: 0.86rem;
+      line-height: 1.45;
     }
     .concordium-link {
       display: none;
+      margin-top: 0.4rem;
       color: var(--accent);
       font-weight: 700;
+      text-decoration: underline;
+    }
+    .zkp-inspector {
+      display: none;
+      margin-top: 0.9rem;
+      border-top: 1px dashed var(--border);
+      padding-top: 0.8rem;
+    }
+    .zkp-inspector summary {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+      cursor: pointer;
+    }
+    .zkp-inspector pre {
+      margin-top: 0.6rem;
+      min-height: 80px;
+      max-height: 240px;
+      overflow-y: auto;
+      font-size: 0.76rem;
+      background: #faf7f4;
     }
     @media (max-width: 520px) {
       .concordium-fees, .concordium-actions {
@@ -282,7 +315,10 @@
       <details class="card concordium-card" id="concordiumDrawer" hidden>
         <summary>Concordium Trusted Agent &amp; ZKP Audit Drawer</summary>
         <div class="concordium-body">
-          <div class="concordium-badge demo" id="concordiumBadge">Loading badge status...</div>
+          <div class="concordium-badges-row">
+            <div class="concordium-badge demo" id="concordiumBadge">Loading badge status...</div>
+            <div class="concordium-badge wallet" id="concordiumWalletBadge">Web3 ID Attester: Server Ed25519</div>
+          </div>
           <div class="concordium-did" id="concordiumDid"></div>
           <div class="concordium-fees" aria-label="SettleX 1.00 percent fee split">
             <div class="concordium-fee">0.35% Rail<strong id="railFeeValue">$0.00</strong></div>
@@ -294,7 +330,12 @@
             <button type="button" class="secondary" id="concordiumOverLimitBtn">Over-Limit Invoice ($25,000 → BLOCKED)</button>
           </div>
           <div class="concordium-result" id="concordiumResult" aria-live="polite"></div>
-          <a class="concordium-link" id="concordiumExplorer" target="_blank" rel="noopener noreferrer">View on CCDExplorer</a>
+          <a class="concordium-link" id="concordiumExplorer" target="_blank" rel="noopener noreferrer">View Live Transaction on CCDScan ↗</a>
+
+          <details class="zkp-inspector" id="zkpInspector">
+            <summary>Inspect Cryptographic ZKP Proof &amp; Audit Receipt (0 Bytes PII)</summary>
+            <pre id="zkpInspectorPre"></pre>
+          </details>
         </div>
       </details>
     </div>
@@ -335,7 +376,6 @@
         const res = await fetch('/api/treasury', { headers: { 'Cache-Control': 'no-cache' } });
         if (res.ok) {
           const data = await res.json();
-          // Only sync if backend returns modified persistent ledger data
           if (data && data.balances && data.isLivePostgres) {
             balances.USD = parseFloat(data.balances.USD);
             balances.EUR = parseFloat(data.balances.EUR);
@@ -375,12 +415,10 @@
         if (data && data.success && data.settlementDetails) {
           const details = data.settlementDetails;
 
-          // 1. Deduct principal from Source Currency
           if (sourceCurrency in balances) {
             balances[sourceCurrency] -= details.grossAmount;
           }
 
-          // 2. Add converted amount to Target Currency
           const converted = parseFloat(details.convertedAmount);
           if (targetCurrency in balances) {
             balances[targetCurrency] += converted;
@@ -388,7 +426,6 @@
             balances[targetCurrency] = converted;
           }
 
-          // Save state permanently and render UI
           saveLocalState(balances);
           updateDOM();
         }
@@ -415,10 +452,14 @@
         const badge = card.badgeStatus || card.badge || {};
         const badgeElement = document.getElementById('concordiumBadge');
         badgeElement.textContent = badge.verified
-          ? '✓ Verified by Concordium Keys'
+          ? '✓ Verified by Concordium Keys (CIS-8004)'
           : 'Verified by Concordium Keys · testnet demo / unverified';
         badgeElement.classList.toggle('demo', !badge.verified);
         document.getElementById('concordiumDid').textContent = card.id || '';
+
+        if (window.concordium) {
+          document.getElementById('concordiumWalletBadge').textContent = 'Web3 ID: Concordium Wallet Detected';
+        }
       } catch (error) {
         console.warn('Concordium drawer unavailable:', error.message);
       }
@@ -427,8 +468,12 @@
     async function runConcordiumTest(amountUsd, shouldSettle) {
       const resultElement = document.getElementById('concordiumResult');
       const explorerLink = document.getElementById('concordiumExplorer');
+      const zkpInspector = document.getElementById('zkpInspector');
+      const zkpInspectorPre = document.getElementById('zkpInspectorPre');
+
       resultElement.textContent = 'Requesting Concordium Web3 ID ZKP attestation...';
       explorerLink.style.display = 'none';
+      zkpInspector.style.display = 'none';
 
       const invoiceId = `inv-${Date.now()}-${amountUsd}`;
       const counterpartyId = 'verified-supplier-in-01';
@@ -438,6 +483,9 @@
         if (window.concordium && typeof window.concordium.connect === 'function') {
           try {
             walletAddress = await window.concordium.connect();
+            if (walletAddress) {
+              document.getElementById('concordiumWalletBadge').textContent = `Wallet: ${walletAddress.slice(0, 8)}...`;
+            }
           } catch (_) {}
         }
 
@@ -468,6 +516,13 @@
           body: JSON.stringify(body)
         });
         const data = await response.json();
+
+        // Populate cryptographic audit inspector for both PASS and BLOCKED outcomes
+        zkpInspectorPre.textContent = JSON.stringify({
+          zkpProofPayload: attestData.zkpProofPayload,
+          enforcementOutcome: data
+        }, null, 2);
+        zkpInspector.style.display = 'block';
 
         if (!response.ok) {
           resultElement.textContent = `${data.code || 'ERROR'}: ${data.reason || data.error || 'Request failed.'}`;
