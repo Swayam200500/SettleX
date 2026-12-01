@@ -124,7 +124,7 @@ async function broadcastSponsoredTransaction(config, { invoiceId, amountUsd }) {
   const signer = buildBasicAccountSigner(config.privateKey);
   const sponsored = await Transaction.sponsor(signable, signer);
   const finalized = Transaction.finalize(sponsored);
-  const txHash = await client.sendTransaction(finalized); await client.waitForTransactionFinalization(txHash); return txHash;
+  const txHash = await client.sendTransaction(finalized); await client.waitForTransactionFinalization(txHash); await new Promise(r => setTimeout(r, 3000)); return txHash;
 }
 
 function createTestnetClient(nodeAddress, nodeSdk) {
@@ -171,7 +171,7 @@ async function broadcastMicroCcdTransfer(config) {
   );
 
   return {
-    txHash: await (async () => { const h = await client.sendTransaction(finalized); await client.waitForTransactionFinalization(h); return h; })(),
+    txHash: await (async () => { const h = await client.sendTransaction(finalized); await client.waitForTransactionFinalization(h); await new Promise(r => setTimeout(r, 3000)); return h; })(),
     receiverAddress,
     amountMicroCcd: 1
   };
@@ -227,7 +227,7 @@ async function executeSponsoredSettlement({ invoiceId, amountUsd, agentId, zkpRe
     amountUsd,
     ...fees,
     txHash,
-    explorerUrl: `https://ccdexplorer.io/testnet/transaction/${txHash}`,
+    explorerUrl: `https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=${txHash}`,
     ...(onChainTransfer ? {
       onChainTransfer: {
         receiverAddress: onChainTransfer.receiverAddress,
