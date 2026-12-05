@@ -1,3 +1,7 @@
+## What is SettleX?
+
+**SettleX is a non-custodial autonomous B2B treasury guard and compliance firewall that lets businesses safely delegate cross-border contractor and vendor payouts to AI agents.** Instead of giving an AI bot unrestricted access to a corporate bank account or crypto wallet, SettleX sits in front of regulated settlement rails—enforcing programmable CFO spend limits, verifying counterparty compliance via **Concordium Web3ID Zero-Knowledge Proofs (0 bytes of PII stored or exposed)**, and settling invoices with gas-sponsored **`x402`** receipts under a verified **`CIS-8004` / `ERC-8004`** Agent DID. Because SettleX never custodies user funds, it avoids money-transmitter licensing delays while earning a **0.40% net margin** on every transaction from Day 1.
+
 # SettleX — Verifiable, Privacy-Preserving Autonomous B2B Treasury Guard
 
 > **Autonomous cross-border B2B settlements powered by Concordium CIS-8004/ERC-8004 Agent Identity, Web3ID Zero-Knowledge Proofs, and Gas-Sponsored `x402` Execution.**
