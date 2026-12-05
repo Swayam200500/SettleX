@@ -1,64 +1,71 @@
-# SettleX — Verifiable B2B Cross-Border FX & Treasury Engine on Concordium
+# SettleX — Verifiable, Privacy-Preserving Autonomous B2B Treasury Guard
 
-> **Concordium Trusted Agents Hackathon Submission**  
-> Cryptographically verified autonomous B2B settlement engine combining **CIS-8004 Agent Identity**, **Web3 ID Zero-Knowledge Proofs (0 Bytes PII on-chain)**, **CFO Spend Mandate Guardrails**, and **x402 Sponsored Testnet Settlement**.
+> **Autonomous cross-border B2B settlements powered by Concordium CIS-8004/ERC-8004 Agent Identity, Web3ID Zero-Knowledge Proofs, and Gas-Sponsored `x402` Execution.**
 
----
-
-## Live Proof & Artifacts
-
-| Artifact | Value / Link |
-| :--- | :--- |
-| **Agent DID (CIS-8004)** | `did:ccd:testnet:4jAmJmH2Tz2wC7DBTTdLUFt3xj2GmLh5YTiZYintdUjWgumjZA` |
-| **Live Testnet Tx #1** | [`1b2660...` (Block `51499799`)](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=1b2660) |
-| **Live Testnet Tx #2 (Wallet + Ed25519 ZKP)** | [`81312eff21093c72a98229836fedd7e41f435919ecb366990958e379218587ad`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=81312eff21093c72a98229836fedd7e41f435919ecb366990958e379218587ad) |
-| **Live Testnet Tx #3 (Hosted Render Proof)** | [`b827309ac4e140f21b7be7cdcce99c23092f494af01ce3548e047eb5f5566a6d`](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=b827309ac4e140f21b7be7cdcce99c23092f494af01ce3548e047eb5f5566a6d) |
-| **Live Hosted Console** | [https://settlex-1.onrender.com/console.html](https://settlex-1.onrender.com/console.html) |
-| **Agent Card Endpoint** | `GET /api/concordium/agent-card` |
+- **Live B2B Console (1-Click Demo):** https://settlex-5qfu.onrender.com/console.html?v=3
+- **Live Landing Page:** https://settlex-5qfu.onrender.com
+- **Demo Video:** `https://youtu.be/E66WITl18Lg`
+- **Verified Agent DID (Concordium Testnet):** `did:ccd:testnet:4jAmJmH2Tz2wC7DBTTdLUFt3xj2GmLh5YTiZYintdUjWgumjZA`
+- **Live CCDExplorer Verification:** Search Agent / Transaction (`501 NRG` sponsored `x402` receipt) on [Concordium Testnet CCDExplorer](https://testnet.ccdexplorer.io)
 
 ---
 
-## Why SettleX + Concordium?
+## 1. The Problem: Why AI Agents Cannot Hold Company Bank Accounts
 
-Enterprise CFOs cannot adopt autonomous B2B payment agents on standard public blockchains due to three blockers:
-1. **Unverified AI Identity:** Counterparties need cryptographic proof of who operates an autonomous treasury agent before accepting settlement instructions.
-2. **GDPR & EU AI Act Privacy Conflicts:** Publishing supplier KYB documents, tax IDs, or bank metadata on-chain violates GDPR, while off-chain opaque logs fail **EU AI Act Article 12** auditability requirements.
-3. **Unbounded Agent Spend Risk:** An agent with unrestricted wallet access can drain treasury reserves on erroneous or malicious invoices.
+Businesses want autonomous AI agents to pay global contractors, APIs, and suppliers—but giving an AI agent direct treasury access introduces four critical failure modes:
 
-**SettleX solves all three natively on Concordium:**
-* **CIS-8004 Agent Registry & Ed25519 Verified Badge:** Every agent capability card (`/api/concordium/agent-card`) is cryptographically signed with Ed25519 keys tied to `did:ccd:testnet:4jAmJmH2Tz2wC7DBTTdLUFt3xj2GmLh5YTiZYintdUjWgumjZA`.
-* **Privacy-Preserving Web3 ID ZKP Attestations (`attested` mode):** `POST /api/concordium/attest` generates signed `concordium-web3id-zkp-v1` proofs asserting supplier KYB status and jurisdiction compliance with **`piiStoredOnChain: false` (0 bytes PII)**.
-* **Hard CFO Spend Guardrails:** `POST /api/concordium/verify` & `POST /api/concordium/settle` enforce per-invoice and policy caps (`BLOCKED_BY_SPEND_MANDATE`) before any settlement executes.
-* **x402 Sponsored Settlement & Transparent 1.00% FX Economics:** Agents settle via x402 payment headers without managing native gas balances, while SettleX routes a transparent 1.00% B2B FX spread:
-  * **0.35%** Payment Rail Fee
-  * **0.25%** Independent 1099 Agent Commission
-  * **0.40%** SettleX Net Protocol Revenue
+1. **Unbounded Financial Hallucinations:** A single prompt injection or decimal error can cause an AI bot to wire **$25,000 instead of $2,500**.
+2. **GDPR & Public Ledger Privacy Violations:** Posting counterparty names, tax IDs, or wallet-to-identity mappings on public blockchains violates global privacy regulations.
+3. **Crypto & Gas UX Friction:** Enterprise finance teams and contractors refuse to hold volatile tokens or manage gas fees just to settle an invoice.
+4. **Regulatory & Headcount Overhead:** Holding customer funds triggers multi-million-dollar money-transmitter licensing and manual compliance staffing.
 
 ---
 
-## System Architecture
+## 2. The SettleX Solution: Non-Custodial Guardrail + Day-1 Unit Economics
+
+**SettleX** acts as an autonomous, non-custodial compliance and policy firewall between a company's AI agent and regulated fiat/stablecoin settlement rails. Because SettleX **never custodies user funds**, it requires **zero banking licenses** and **zero compliance headcount**, generating immediate positive unit economics from Transaction #1:
+
+| Fee Component | Rate | Example ($2,500 Invoice) | Purpose |
+| :--- | :---: | :---: | :--- |
+| **Total Platform Fee** | **1.00%** | **$25.00** | All-in B2B cross-border settlement fee |
+| Licensed Settlement Rail | `0.35%` | `$8.75` | Regulated fiat/stablecoin payout execution |
+| Automated Compliance Agent | `0.25%` | `$6.25` | Autonomous ZKP & sanctions attestation |
+| **SettleX Net Profit** | **`0.40%`** | **`$10.00`** | **Pure Day-1 protocol margin** |
+
+---
+
+## 3. Deep Concordium Integration (Testnet)
+
+SettleX cannot be built on standard transparent blockchains that lack native protocol-level identity and privacy. It combines three Concordium primitives on **Concordium Testnet**:
+
+1. **Verifiable Bot Identity (`CIS-8004` / `ERC-8004` & Agent Registry):**
+   - Every SettleX payment agent is bound to a cryptographic Concordium Testnet DID (`did:ccd:testnet:4jAmJmH2Tz2wC7DBTTdLUFt3xj2GmLh5YTiZYintdUjWgumjZA`) backed by accountable ownership—preventing spoofed or unauthorized bots from initiating payouts.
+2. **Zero-Knowledge Compliance (`Concordium Web3ID ZKP`):**
+   - Before releasing funds, SettleX verifies a **Web3ID Zero-Knowledge Proof** confirming that the recipient meets jurisdictional, entity, and non-sanctioned criteria—without ever transmitting or storing Personally Identifiable Information (PII).
+   - **Result:** **0 bytes of PII** stored in SettleX databases or written on-chain, providing EU AI Act Article 12 / GDPR-aligned cryptographic auditability.
+3. **Gas-Sponsored Autonomous Settlement (`x402`):**
+   - Using Concordium's `x402` flow, SettleX's sponsor account covers the network energy fee (`~501 NRG`), recording an immutable, instant settlement receipt on Concordium Testnet while enterprise users operate purely in USD.
+
+---
+
+## 4. Architecture & Policy Flow
 
 ```text
-+-----------------------------------------------------------------------+
-|                     SettleX B2B Console (console.html)                |
-|  - Concordium Browser Wallet Connect (window.concordium)              |
-|  - CIS-8004 Verified Badge & Live ZKP Audit JSON Inspector            |
-+-----------------------------------+-----------------------------------+
-                                    |
-        +---------------------------+---------------------------+
-        | 1. GET /agent-card        | 2. POST /attest           | 3. POST /settle (X-PAYMENT)
-        v                           v                           v
-+-------------------+   +-----------------------+   +-------------------------------+
-| CIS-8004 Registry |   | Web3 ID ZKP Attester  |   | Compliance & x402 Settler     |
-| - Ed25519 Signer  |   | - KYB / Residency ZKP |   | - CFO Spend Mandate Check     |
-| - DID Resolution  |   | - 0 Bytes PII Payload |   | - 0.35% / 0.25% / 0.40% Split |
-+-------------------+   +-----------------------+   +---------------+---------------+
-                                                                    |
-                        +-------------------------------------------+
-                        |                                           |
-                        v                                           v
-        +-------------------------------+           +-------------------------------+
-        |   Concordium Testnet Node     |           | Double-Entry Treasury Ledger  |
-        | - Sponsored On-Chain Receipt  |           | - USD / EUR / INR Balances    |
-        | - Verifiable on CCDScan       |           | - Idempotent Audit Trail      |
-        +-------------------------------+           +-------------------------------+
+┌──────────────────────┐     1. Invoice ($2,500 or $25,000)      ┌───────────────────────────────┐
+│  Enterprise AI Agent │ ──────────────────────────────────────▶ │     SettleX Policy Engine     │
+└──────────────────────┘                                         │  • CIS-8004 Agent Identity    │
+                                                                 │  • CFO Spend Cap ($10,000)    │
+                                                                 └───────────────┬───────────────┘
+                                                                                 │
+                              ┌──────────────────────────────────────────────────┴──────────────┐
+                              ▼ (Amount > $10,000)                                              ▼ (Amount ≤ $10,000)
+               ┌─────────────────────────────┐                                   ┌─────────────────────────────┐
+               │  BLOCKED_BY_SPEND_MANDATE   │                                   │   Concordium Web3ID ZKP     │
+               │   ($0 moved, audit logged)  │                                   │  (0 Bytes PII Verification) │
+               └─────────────────────────────┘                                   └──────────────┬──────────────┘
+                                                                                                │
+                                                                                 ┌──────────────▼──────────────┐
+                                                                                 │  x402 Gas-Sponsored Tx      │
+                                                                                 │  • Fee Split: 0.35/0.25/0.40│
+                                                                                 │  • Finalized on CCDExplorer │
+                                                                                 └─────────────────────────────┘
