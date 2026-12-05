@@ -4,9 +4,9 @@
 
 - **Live B2B Console (1-Click Demo):** https://settlex-5qfu.onrender.com/console.html?v=3
 - **Live Landing Page:** https://settlex-5qfu.onrender.com
-- **Demo Video:** `https://youtu.be/E66WITl18Lg`
+-- **Demo Video:** https://youtu.be/E66WITl18Lg
 - **Verified Agent DID (Concordium Testnet):** `did:ccd:testnet:4jAmJmH2Tz2wC7DBTTdLUFt3xj2GmLh5YTiZYintdUjWgumjZA`
-- **Live CCDExplorer Verification:** Search Agent / Transaction (`501 NRG` sponsored `x402` receipt) on [Concordium Testnet CCDExplorer](https://testnet.ccdexplorer.io)
+- **Live Explorer Verification:** View Testnet receipts (`501 NRG` sponsored `x402` tx) on [CCDExplorer (select Testnet)](https://ccdexplorer.io) or [Concordium Testnet CCDScan](https://testnet.ccdscan.io)
 
 ---
 
