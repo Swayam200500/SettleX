@@ -10,7 +10,7 @@
 - **Live Landing Page:** https://settlex-5qfu.onrender.com
 -- **Demo Video:** https://youtu.be/E66WITl18Lg
 - **Verified Agent DID (Concordium Testnet):** `did:ccd:testnet:4jAmJmH2Tz2wC7DBTTdLUFt3xj2GmLh5YTiZYintdUjWgumjZA`
-- **Live Explorer Verification:** View Testnet receipts (`501 NRG` sponsored `x402` tx) on [CCDExplorer (select Testnet)](https://ccdexplorer.io) or [Concordium Testnet CCDScan](https://testnet.ccdscan.io)
+- - **Live Explorer Verification:** [Concordium Testnet Transaction Receipt (`501 NRG` sponsored `x402` tx)](https://ccdexplorer.io/testnet/transaction/9c92f775d4656aa21dc8931a55cc5515d5ccf9e230e98ef383f8ced27b7b15c7)
 
 ---
 
